@@ -1,0 +1,15 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    avoid_print: warning
+    prefer_const_constructors: warning
+
+linter:
+  rules:
+    always_declare_return_types: true
+    avoid_empty_else: true
+    avoid_print: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    unnecessary_this: true
