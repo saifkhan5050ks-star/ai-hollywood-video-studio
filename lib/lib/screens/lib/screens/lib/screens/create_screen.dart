@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../services/project_database.dart';
 
 class CreateScreen extends StatefulWidget {
   const CreateScreen({super.key});
@@ -18,6 +20,7 @@ class _CreateScreenState extends State<CreateScreen> {
   String ratio = '16:9';
 
   final List<XFile> references = [];
+  bool isSaving = false;
 
   Future<void> pickImages() async {
     final picker = ImagePicker();
@@ -28,6 +31,48 @@ class _CreateScreenState extends State<CreateScreen> {
     setState(() {
       references.addAll(images);
     });
+  }
+
+  Future<void> saveProject() async {
+    final story = mode == 'Write my own story'
+        ? storyController.text.trim()
+        : topicController.text.trim();
+
+    if (story.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your story or topic first.')),
+      );
+      return;
+    }
+
+    setState(() => isSaving = true);
+
+    try {
+      final title = story.split('\n').first.trim();
+
+      await ProjectDatabase.saveProject(
+        title: title.length > 50 ? title.substring(0, 50) : title,
+        story: story,
+        mode: mode,
+        length: length,
+        quality: quality,
+        ratio: ratio,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Project saved successfully!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save project: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => isSaving = false);
+    }
   }
 
   @override
@@ -140,10 +185,18 @@ class _CreateScreenState extends State<CreateScreen> {
         if (references.isNotEmpty)
           Text('${references.length} image(s) selected'),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
+
+        FilledButton.icon(
+          onPressed: isSaving ? null : saveProject,
+          icon: const Icon(Icons.save),
+          label: Text(isSaving ? 'Saving...' : 'Save Project'),
+        ),
+
+        const SizedBox(height: 20),
 
         const Text(
-          'Note: AI video generation is not connected yet. This screen is the app interface only.',
+          'AI video generation is not connected yet.',
           style: TextStyle(color: Colors.white54),
         ),
       ],
